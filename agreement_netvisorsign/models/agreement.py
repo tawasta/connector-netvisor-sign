@@ -5,6 +5,7 @@ from markupsafe import Markup
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.misc import clean_context
 
 _logger = logging.getLogger(__name__)
 
@@ -32,8 +33,8 @@ class Agreement(models.Model):
         inverse_name="agreement_id",
         string="Netvisor Sign Signers",
         copy=False,
-        help="People who sign in addition to the customer. The customer is "
-        "added automatically. Available when the Netvisor Sign backend allows "
+        help="People who sign the agreement. The customer is added "
+        "automatically. Available when the Netvisor Sign backend allows "
         "multiple signers.",
     )
     vismasign_allow_multiple_signers = fields.Boolean(
@@ -62,6 +63,64 @@ class Agreement(models.Model):
             agreement.vismasign_allow_multiple_signers = bool(
                 backend and backend.allow_multiple_signers
             )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        agreements = super().create(vals_list)
+        agreements._sync_vismasign_customer_signer()
+        return agreements
+
+    def write(self, vals):
+        res = super().write(vals)
+        # vismasign_signer_ids: restores the customer's line if it was deleted
+        sync_fields = {
+            "partner_id",
+            "company_id",
+            "is_template",
+            "vismasign_signer_ids",
+        }
+        if sync_fields & vals.keys():
+            self._sync_vismasign_customer_signer()
+        return res
+
+    def _get_vismasign_customer_signer(self):
+        # sudo: the customer's signer line is maintained by the system, and the
+        # user handling the agreement may only have read access to the signers
+        return self.sudo().vismasign_signer_ids.filtered(
+            lambda signer: signer.role == "customer"
+        )
+
+    def _sync_vismasign_customer_signer(self):
+        """Keep the customer's signer line up to date until the agreement is sent.
+
+        The line exists only when the backend allows multiple signers and the
+        customer has an email address, which is required on a signer.
+        """
+        vals_list = []
+        for agreement in self.filtered(lambda rec: not rec.vismasign_document_uuid):
+            signer = agreement._get_vismasign_customer_signer()
+            partner = agreement.partner_id
+            if (
+                agreement.is_template
+                or not agreement.vismasign_allow_multiple_signers
+                or not partner.email
+            ):
+                signer.unlink()
+            elif not signer:
+                vals_list.append(
+                    {
+                        "agreement_id": agreement.id,
+                        "role": "customer",
+                        "partner_id": partner.id,
+                    }
+                )
+            elif signer.partner_id != partner or signer.email != partner.email:
+                signer.write({"partner_id": partner.id, "email": partner.email})
+        # sudo: see _get_vismasign_customer_signer. The context is cleaned so that
+        # default_* values from the caller cannot set the email or status.
+        self.env["agreement.vismasign.signer"].sudo().with_context(
+            clean_context(self.env.context)
+        ).create(vals_list)
 
     def action_vismasign_send(self):
         """
@@ -200,6 +259,10 @@ class Agreement(models.Model):
             invitation_uuid = invitation_data.get("uuid")
             invitation_status = invitation_data.get("status")
 
+        self._get_vismasign_customer_signer().write(
+            {"invitation_uuid": invitation_uuid, "status": invitation_status}
+        )
+
         return {
             "vismasign_invitation_uuid": invitation_uuid,
             "vismasign_status": invitation_status,
@@ -207,6 +270,9 @@ class Agreement(models.Model):
 
     def _send_vismasign_to_signers(self, backend, document_uuid, signers):
         """Send all invitations in one request and return the status values."""
+        # sudo: the sender may only have read access to the signers. An access
+        # error after the request would lose track of the sent invitations.
+        signers = signers.sudo()
         backend.send_invitation(document_uuid, signers.mapped("email"))
 
         # Netvisor Sign creates every invitation as "waiting-for-send"; the
@@ -238,9 +304,9 @@ class Agreement(models.Model):
     def _prepare_vismasign_signers(self, backend):
         """Return the signers to invite, or nothing for a customer-only request.
 
-        Without additional signers the request goes to the customer only, as
-        before. With additional signers the customer's signer line is created
-        too, so all invitations are tracked on the signers.
+        Without additional signers the request goes to the customer only. With
+        additional signers all invitations, including the customer's, are
+        tracked on the signers.
 
         Raises:
             UserError: If additional signers were added but the backend does
@@ -248,6 +314,10 @@ class Agreement(models.Model):
                        email address.
         """
         self.ensure_one()
+
+        # The customer's email may have been added or changed on the contact
+        # after the agreement was created
+        self._sync_vismasign_customer_signer()
 
         no_signers = self.env["agreement.vismasign.signer"]
         company_signers = self.vismasign_signer_ids.filtered(
@@ -266,14 +336,7 @@ class Agreement(models.Model):
                 )
             )
 
-        customer_signer = self.env["agreement.vismasign.signer"].create(
-            {
-                "agreement_id": self.id,
-                "role": "customer",
-                "partner_id": self.partner_id.id,
-            }
-        )
-        signers = customer_signer | company_signers
+        signers = self.vismasign_signer_ids
 
         emails = [signers._normalize_email(email) for email in signers.mapped("email")]
         if len(set(emails)) != len(emails):
@@ -408,12 +471,15 @@ class Agreement(models.Model):
         """
         self.ensure_one()
 
-        invited_signers = self.vismasign_signer_ids.filtered("status")
-        if invited_signers:
-            data = backend.get_document(self.vismasign_document_uuid)
-            invited_signers._apply_vismasign_invitations(data.get("invitations") or [])
-        else:
+        # The invitation UUID is stored only when sent to the customer only
+        if self.vismasign_invitation_uuid:
             data = backend.get_invitation_status(self.vismasign_invitation_uuid)
+            self._get_vismasign_customer_signer().write({"status": data.get("status")})
+        else:
+            data = backend.get_document(self.vismasign_document_uuid)
+            self.vismasign_signer_ids.filtered("status")._apply_vismasign_invitations(
+                data.get("invitations") or []
+            )
 
         status = data.get("status")
         self.write(

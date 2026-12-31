@@ -83,7 +83,8 @@ class VismaSignBackend(models.Model):
     )
     category_description = fields.Text(
         string="Category description",
-        help="Optional description used only when creating the category in Netvisor Sign.",
+        help="Optional description used only when creating the category in "
+        "Netvisor Sign.",
     )
     category_uuid = fields.Char(
         string="Default category UUID",
@@ -617,7 +618,9 @@ class VismaSignBackend(models.Model):
             )
 
             if not org_uuid:
-                raise UserError(_("Netvisor Sign returned an organization without UUID."))
+                raise UserError(
+                    _("Netvisor Sign returned an organization without UUID.")
+                )
 
             if authorized:
                 self.write({"as_organization_uuid": org_uuid})

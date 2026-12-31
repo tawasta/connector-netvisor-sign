@@ -68,7 +68,10 @@ class VismaSignPartnerInviteWizard(models.TransientModel):
         org_uuid = result.get("organization_uuid")
 
         if action == "invite_sent":
-            msg = _("Access request sent to Netvisor Sign for organization %s.") % org_uuid
+            msg = (
+                _("Access request sent to Netvisor Sign for organization %s.")
+                % org_uuid
+            )
             title = _("Invitation sent")
         elif action == "already_authorized":
             msg = _("Already authorized. Set as_organization_uuid to %s.") % org_uuid

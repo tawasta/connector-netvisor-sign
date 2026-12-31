@@ -28,7 +28,7 @@
                     >
                         <separator string="Signers" />
                         <p class="text-muted" invisible="vismasign_document_uuid">
-                            The customer is added automatically. Add other people who also need to sign.
+                            The customer is added automatically and needs an email address. Add other people who also need to sign.
                         </p>
                         <field
                             name="vismasign_signer_ids"
@@ -40,8 +40,9 @@
                                 <field
                                     name="partner_id"
                                     options="{'no_create': True}"
+                                    readonly="role == 'customer'"
                                 />
-                                <field name="email" />
+                                <field name="email" readonly="role == 'customer'" />
                                 <field name="status" widget="badge" />
                             </tree>
                         </field>

@@ -75,10 +75,15 @@ Usage
 
 #. If the backend allows multiple signers, the *Netvisor Sign* tab shows the
    **Signers** list. Add one or more contacts to it to send the signature
-   request to them in addition to the customer. The customer is added
-   automatically when the request is sent, and each signer needs a different
+   request to them in addition to the customer. Each signer needs a different
    email address. Without additional signers the request goes to the customer
    only.
+
+   The customer is added to the list automatically when the agreement is
+   created, and the row follows the customer of the agreement until the request
+   is sent. The customer's email address is taken from the contact. If the
+   customer has no email address when the agreement is created, the row is added
+   when the request is sent.
 
    The list cannot be changed after the request has been sent, because
    Netvisor Sign creates all invitations of a document at the same time.
@@ -136,8 +141,7 @@ The following technical fields are added to the agreement:
   the customer only)
 * ``vismasign_status``
 * ``vismasign_last_check``
-* ``vismasign_signer_ids``: the additional signers added before sending
-  and, once sent to several signers, all signers
+* ``vismasign_signer_ids``: the customer and the additional signers
   (``agreement.vismasign.signer``) with their role, email, invitation UUID and
   status
 

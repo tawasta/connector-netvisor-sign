@@ -20,7 +20,7 @@
 {
     "name": "Agreement Netvisor Sign",
     "summary": "Agreement Netvisor Sign",
-    "version": "17.0.1.1.1",
+    "version": "17.0.1.2.0",
     "category": "Contract",
     "website": "https://github.com/tawasta/connector-netvisor-sign",
     "author": "Tawasta",

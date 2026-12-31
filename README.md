@@ -10,7 +10,7 @@ Available addons
 ----------------
 addon | version | maintainers | summary
 --- | --- | --- | ---
-[agreement_netvisorsign](agreement_netvisorsign/) | 17.0.1.1.1 |  | Agreement Netvisor Sign
-[connector_netvisorsign](connector_netvisorsign/) | 17.0.1.1.0 |  | Netvisor Sign Connector
+[agreement_netvisorsign](agreement_netvisorsign/) | 17.0.1.2.0 |  | Agreement Netvisor Sign
+[connector_netvisorsign](connector_netvisorsign/) | 17.0.1.1.1 |  | Netvisor Sign Connector
 
 [//]: # (end addons)

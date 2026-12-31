@@ -298,11 +298,10 @@ msgstr "Netvisor Sign -allekirjoittajat"
 #. module: agreement_netvisorsign
 #: model:ir.model.fields,help:agreement_netvisorsign.field_agreement__vismasign_signer_ids
 msgid ""
-"People who sign in addition to the customer. The customer is added "
-"automatically. Available when the Netvisor Sign backend allows multiple "
-"signers."
+"People who sign the agreement. The customer is added automatically. "
+"Available when the Netvisor Sign backend allows multiple signers."
 msgstr ""
-"Henkilöt, jotka allekirjoittavat asiakkaan lisäksi. Asiakas lisätään "
+"Henkilöt, jotka allekirjoittavat sopimuksen. Asiakas lisätään "
 "automaattisesti. Käytettävissä, kun Netvisor Sign -backend sallii useita "
 "allekirjoittajia."
 
@@ -328,7 +327,8 @@ msgstr "Allekirjoittajat"
 #. module: agreement_netvisorsign
 #: model_terms:ir.ui.view,arch_db:agreement_netvisorsign.view_agreement_form_inherit_vismasign
 msgid ""
-"The customer is added automatically. Add other people who also need to sign."
+"The customer is added automatically and needs an email address. Add other "
+"people who also need to sign."
 msgstr ""
-"Asiakas lisätään automaattisesti. Lisää muut henkilöt, joiden pitää myös "
-"allekirjoittaa."
+"Asiakas lisätään automaattisesti, ja asiakkaalla on oltava sähköpostiosoite. "
+"Lisää muut henkilöt, joiden pitää myös allekirjoittaa."

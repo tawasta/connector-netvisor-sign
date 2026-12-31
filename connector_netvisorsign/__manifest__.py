@@ -20,7 +20,7 @@
 {
     "name": "Netvisor Sign Connector",
     "summary": "Netvisor Sign Connector",
-    "version": "17.0.1.1.0",
+    "version": "17.0.1.1.1",
     "category": "Website",
     "website": "https://github.com/tawasta/connector-netvisor-sign",
     "author": "Tawasta",
